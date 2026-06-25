@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ネイチャーポジティブ・ピラミッド ルール解説</title>
+<style>
+  :root {
+    --bg: #eef4f0;
+    --surface: #ffffff;
+    --text: #24302b;
+    --muted: #63726a;
+    --green: #2f7d4e;
+    --blue: #2d76b8;
+    --yellow: #d6a11f;
+    --red: #c9553c;
+    --purple: #7457a6;
+    --rot: #5e625f;
+    --accent: #0f766e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", system-ui, sans-serif;
+    background: radial-gradient(circle at 50% 0%, #f6faf7 0%, #dde9e2 100%);
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 16px;
+  }
+
+  .player {
+    width: min(960px, 100%);
+    background: var(--surface);
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(28, 44, 37, 0.18);
+    overflow: hidden;
+  }
+
+  .stage {
+    position: relative;
+    height: 540px;
+    background: linear-gradient(180deg, #f4faf6 0%, #e7f0ea 100%);
+    overflow: hidden;
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 36px 96px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+    text-align: center;
+  }
+  .scene.active { opacity: 1; pointer-events: auto; }
+
+  .badge {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+  .scene h2 {
+    font-size: 30px;
+    margin-bottom: 14px;
+    line-height: 1.3;
+  }
+  .scene p.lead {
+    font-size: 17px;
+    color: var(--muted);
+    max-width: 640px;
+    line-height: 1.8;
+  }
+
+  /* animation entrances per active scene */
+  .scene.active .pop { animation: pop 0.6s both; }
+  .scene.active .pop2 { animation: pop 0.6s 0.2s both; }
+  .scene.active .pop3 { animation: pop 0.6s 0.4s both; }
+  .scene.active .pop4 { animation: pop 0.6s 0.6s both; }
+  @keyframes pop {
+    0% { transform: translateY(18px) scale(0.9); opacity: 0; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  /* ---- title scene ---- */
+  .pyramid-logo { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 22px; }
+  .plogo-row { display: flex; gap: 6px; }
+  .plogo-tile {
+    width: 34px; height: 34px; border-radius: 7px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+  }
+
+  /* ---- color chips ---- */
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 24px; }
+  .chip {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    width: 110px; padding: 14px 8px; border-radius: 14px;
+    background: #fff; border: 1px solid #e0e8e3;
+    box-shadow: 0 8px 18px rgba(28,44,37,0.08);
+  }
+  .chip .dot {
+    width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 18px;
+  }
+  .chip .cname { font-weight: 700; font-size: 15px; }
+  .chip .csp { font-size: 12px; color: var(--muted); }
+
+  .g{background:var(--green);} .b{background:var(--blue);} .y{background:var(--yellow);}
+  .r{background:var(--red);} .p{background:var(--purple);} .x{background:var(--rot);}
+
+  /* ---- card visuals ---- */
+  .cards-row { display: flex; gap: 18px; justify-content: center; margin-top: 26px; flex-wrap: wrap; }
+  .card {
+    width: 120px; height: 168px; border-radius: 12px; background: #fff;
+    border: 2px solid #dfe7e2; box-shadow: 0 10px 24px rgba(28,44,37,0.12);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .card .band { height: 10px; }
+  .card .body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 8px; }
+  .card .circle {
+    width: 58px; height: 58px; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; color: #fff; font-size: 22px; font-weight: 700;
+  }
+  .card .ctitle { font-size: 14px; font-weight: 700; }
+  .card .cdesc { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  .card.rotcard { background: repeating-linear-gradient(45deg,#f0f0ee,#f0f0ee 8px,#e6e6e3 8px,#e6e6e3 16px); border-color:#c9cdc9; }
+
+  /* ---- placement pyramid demo ---- */
+  .pyr { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 18px; }
+  .pyr-row { display: flex; gap: 6px; }
+  .tile {
+    width: 56px; height: 56px; border-radius: 9px; display: flex;
+    align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 17px;
+    box-shadow: 0 5px 12px rgba(0,0,0,0.12); position: relative;
+  }
+  .tile.slot {
+    background: rgba(255,255,255,0.55); border: 3px dashed #a9b8b1; color: var(--muted);
+  }
+  .tile.legal { border-color: var(--green); background: rgba(47,158,68,0.15); color: var(--green); }
+  .floatcard {
+    position: absolute; top: -2px; left: 50%;
+  }
+  .scene.active .drop { animation: drop 1.4s 0.6s both; }
+  @keyframes drop {
+    0% { transform: translate(-50%, -120px); opacity: 0; }
+    40% { transform: translate(-50%, -120px); opacity: 1; }
+    100% { transform: translate(-50%, 0); opacity: 1; }
+  }
+
+  .note {
+    margin-top: 20px; font-size: 14px; color: var(--accent);
+    background: #e7f4ef; padding: 8px 16px; border-radius: 999px; font-weight: 700;
+  }
+
+  /* ---- arrows / flow ---- */
+  .arrow { font-size: 30px; color: var(--accent); align-self: center; }
+
+  .twochoice { display:flex; gap: 28px; margin-top: 24px; }
+  .choicebox {
+    width: 230px; padding: 18px; border-radius: 16px; background:#fff;
+    border: 2px solid #e0e8e3; box-shadow: 0 8px 18px rgba(28,44,37,0.08);
+  }
+  .choicebox h3 { font-size: 18px; margin-bottom: 8px; }
+  .choicebox.bad { border-color:#e7c4b6; }
+  .choicebox.warn { border-color:#e9d8a8; }
+  .choicebox p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .pts { display:inline-block; margin-top:10px; font-weight:700; color:var(--red); font-size:13px; }
+
+  /* ---- score table ---- */
+  table.score { border-collapse: collapse; margin-top: 18px; font-size: 14px; background:#fff; border-radius:10px; overflow:hidden; box-shadow:0 8px 18px rgba(28,44,37,0.08);}
+  table.score th, table.score td { padding: 9px 16px; border-bottom: 1px solid #eef2f0; }
+  table.score th { background: var(--accent); color: #fff; font-weight: 700; }
+  table.score td.num { text-align: center; font-weight: 700; }
+
+  /* ---- controls ---- */
+  .controls {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 22px; background: #fff; border-top: 1px solid #e6ece9;
+  }
+  .ctrl-btn {
+    border: none; cursor: pointer; background: var(--accent); color: #fff;
+    width: 46px; height: 46px; border-radius: 50%; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .ctrl-btn:hover { transform: scale(1.07); }
+  .ctrl-btn.small { width: 38px; height: 38px; background: #e7eeeb; color: var(--accent); }
+  .progress { flex: 1; height: 8px; background: #e3ebe7; border-radius: 999px; overflow: hidden; }
+  .progress .bar { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width 0.3s linear; }
+  .counter { font-size: 13px; color: var(--muted); min-width: 60px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .dots { display: flex; gap: 7px; padding: 10px 0 16px; justify-content: center; background:#fff; }
+  .dot-nav { width: 9px; height: 9px; border-radius: 50%; background: #cfdbd5; border:none; cursor:pointer; padding:0; }
+  .dot-nav.active { background: var(--accent); transform: scale(1.3); }
+
+  .header { padding: 16px 22px 6px; }
+  .header .title { font-size: 15px; font-weight: 700; color: var(--accent); }
+  .header .sub { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+  <div class="player">
+    <div class="header">
+      <div class="title">🌱 ネイチャーポジティブ・ピラミッド</div>
+      <div class="sub">ルール解説ムービー（1人＋3CPU プロトタイプ）</div>
+    </div>
+
+    <div class="stage" id="stage">
+
+      <!-- Scene 0: Title -->
+      <section class="scene" data-dur="6000">
+        <div class="pyramid-logo pop">
+          <div class="plogo-row"><div class="plogo-tile x"></div></div>
+          <div class="plogo-row"><div class="plogo-tile g"></div><div class="plogo-tile b"></div></div>
+          <div class="plogo-row"><div class="plogo-tile y"></div><div class="plogo-tile r"></div><div class="plogo-tile p"></div></div>
+          <div class="plogo-row"><div class="plogo-tile g"></div><div class="plogo-tile b"></div><div class="plogo-tile y"></div><div class="plogo-tile r"></div></div>
+        </div>
+        <h2 class="pop2">自然を積み上げる<br>協力＆かけひきパズル</h2>
+        <p class="lead pop3">5色の自然カードをピラミッド状に積み上げ、<br>「腐敗（ふはい）」を直しながら、手札を早く出し切ろう！<br>失点が少ない人が勝ちです。</p>
+      </section>
+
+      <!-- Scene 1: Setup -->
+      <section class="scene" data-dur="8000">
+        <div class="badge pop">SET UP ・ じゅんび</div>
+        <h2 class="pop">4人で対戦（あなた＋CPU3人）</h2>
+        <p class="lead pop2">8段のピラミッドの<b>下段8枚</b>をならべてスタート。<br>そのうち<b>2枚はランダムで「腐敗」</b>した状態です。<br>各プレイヤーに<b>10枚ずつ</b>カードを配ります。</p>
+        <div class="pyr pop3">
+          <div class="pyr-row">
+            <div class="tile g">森</div><div class="tile b">川</div><div class="tile x">腐</div>
+            <div class="tile r">食</div><div class="tile p">光</div><div class="tile g">森</div>
+            <div class="tile x">腐</div><div class="tile y">土</div>
+          </div>
+        </div>
+        <div class="note pop4">下段は各色そろうように配置 ／ 先手は毎回ランダム</div>
+      </section>
+
+      <!-- Scene 2: Colors -->
+      <section class="scene" data-dur="8500">
+        <div class="badge pop">CARDS ・ 5つの自然</div>
+        <h2 class="pop">5色の自然カード</h2>
+        <p class="lead pop2">それぞれの色が、自然のつながりを表しています。</p>
+        <div class="chips">
+          <div class="chip pop2"><div class="dot g">森</div><div class="cname">森</div><div class="csp">スギ</div></div>
+          <div class="chip pop2"><div class="dot b">川</div><div class="cname">川</div><div class="csp">アユ</div></div>
+          <div class="chip pop3"><div class="dot y">土</div><div class="cname">土壌</div><div class="csp">ミミズ</div></div>
+          <div class="chip pop3"><div class="dot r">食</div><div class="cname">食べ物</div><div class="csp">イネ</div></div>
+          <div class="chip pop4"><div class="dot p">光</div><div class="cname">エネルギー</div><div class="csp">タンポポ</div></div>
+        </div>
+      </section>
+
+      <!-- Scene 3: Placement rule -->
+      <section class="scene" data-dur="9000">
+        <div class="badge pop">RULE 1 ・ 置きかた</div>
+        <h2 class="pop">下の2枚と同じ色なら置ける</h2>
+        <p class="lead pop2">カードは、<b>下の段の左右2枚にのっかる</b>ように置きます。<br>置けるのは、<b>下の2枚どちらかと同じ色</b>のときだけ。</p>
+        <div class="pyr pop3">
+          <div class="pyr-row">
+            <div class="tile slot legal" id="targetSlot">緑
+              <div class="floatcard drop"><div class="tile g">森</div></div>
+            </div>
+          </div>
+          <div class="pyr-row">
+            <div class="tile g">森</div><div class="tile b">川</div>
+          </div>
+        </div>
+        <div class="note pop4">※ 腐敗したカードの上には積めません（土台になれない）</div>
+      </section>
+
+      <!-- Scene 4: NP cards -->
+      <section class="scene" data-dur="9500">
+        <div class="badge pop">RULE 2 ・ NPカード</div>
+        <h2 class="pop">NPカードで「腐敗」を直す！</h2>
+        <p class="lead pop2">ネイチャーポジティブ（NP）カードは、<br>同じ色の<b>腐敗カードを直せる</b>特別なカード。<br>直したあとは<b>続けてもう1枚置けます。</b></p>
+        <div class="cards-row pop3">
+          <div class="card rotcard">
+            <div class="body"><div class="circle x">腐</div><div class="ctitle">腐敗した森</div></div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="card">
+            <div class="band g"></div>
+            <div class="body"><div class="circle g">NP</div><div class="ctitle">植林</div><div class="cdesc">森の腐敗を直すよ！</div></div>
+          </div>
+        </div>
+        <div class="note pop4">NPカードは色カードとしてそのまま置くこともできる</div>
+      </section>
+
+      <!-- Scene 5: Rot cards -->
+      <section class="scene" data-dur="9500">
+        <div class="badge pop">RULE 3 ・ 腐敗カード</div>
+        <h2 class="pop">手札の腐敗カードは2択</h2>
+        <p class="lead pop2">手札に来てしまった腐敗カードは、どう処理する？</p>
+        <div class="twochoice">
+          <div class="choicebox bad pop2">
+            <h3>🗑 捨てる</h3>
+            <p>盤面に置いて手放す。今は失点ゼロだけど…<br>終了時に残っていると<b>全員＋1点</b>、捨てた本人は<b>さらに＋2点</b>。</p>
+            <span class="pts">みんなに負担が広がる</span>
+          </div>
+          <div class="choicebox warn pop3">
+            <h3>🤲 持ち越す</h3>
+            <p>自分の手札に持ったまま我慢する。<br>終了時にまだ持っていると<b>1枚＋3点</b>の重い失点に。</p>
+            <span class="pts">自分だけが重く背負う</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scene 6: Turn / elimination -->
+      <section class="scene" data-dur="8000">
+        <div class="badge pop">FLOW ・ 手番</div>
+        <h2 class="pop">順番に1手ずつ</h2>
+        <p class="lead pop2">自分の番では、次のどれかを行います。</p>
+        <div class="chips pop2" style="max-width:720px">
+          <div class="chip"><div class="dot g">置</div><div class="cname">カードを置く</div></div>
+          <div class="chip"><div class="dot b">直</div><div class="cname">NPで直す</div></div>
+          <div class="chip"><div class="dot x">腐</div><div class="cname">腐敗を処理</div></div>
+          <div class="chip"><div class="dot p">⤺</div><div class="cname">スキップ/戻す</div></div>
+        </div>
+        <p class="lead pop3" style="margin-top:18px">置けるカードが無くなった人は<b>その場で脱落</b>。<br>残った人だけでゲームを続けます。</p>
+      </section>
+
+      <!-- Scene 7: End & scoring -->
+      <section class="scene" data-dur="10000">
+        <div class="badge pop">GOAL ・ 終了と得点</div>
+        <h2 class="pop">失点が少ない人が勝ち！</h2>
+        <p class="lead pop2"><b>誰かが手札を出し切る</b>、または<b>全員が動けなくなる</b>と終了。<br>失点（少ないほど良い）を計算して順位を決めます。</p>
+        <table class="score pop3">
+          <tr><th>失点のもと</th><th>ペナルティ</th></tr>
+          <tr><td>手札に残った普通のカード</td><td class="num">1枚 +1</td></tr>
+          <tr><td>持ち越した腐敗カード</td><td class="num">1枚 +3</td></tr>
+          <tr><td>捨てた腐敗（本人）</td><td class="num">+2</td></tr>
+          <tr><td>盤面に残る腐敗（全員）</td><td class="num">+1</td></tr>
+        </table>
+        <div class="note pop4">手札を早く出し切り、腐敗を直すほど有利！</div>
+      </section>
+
+      <!-- Scene 8: Outro -->
+      <section class="scene" data-dur="6000">
+        <h2 class="pop">さあ、自然を積み上げよう 🌳</h2>
+        <p class="lead pop2">協力するか、出し抜くか――。<br>腐敗を直して、いちばんきれいなピラミッドを目指そう！</p>
+        <div class="note pop3">▶ index.html を開くとすぐにプレイできます</div>
+      </section>
+
+    </div>
+
+    <div class="controls">
+      <button class="ctrl-btn small" id="prevBtn" title="前へ">⏮</button>
+      <button class="ctrl-btn" id="playBtn" title="再生 / 一時停止">⏸</button>
+      <button class="ctrl-btn small" id="nextBtn" title="次へ">⏭</button>
+      <div class="progress"><div class="bar" id="bar"></div></div>
+      <div class="counter" id="counter">1 / 9</div>
+    </div>
+    <div class="dots" id="dots"></div>
+  </div>
+
+<script>
+  const scenes = Array.from(document.querySelectorAll('.scene'));
+  const total = scenes.length;
+  const bar = document.getElementById('bar');
+  const counter = document.getElementById('counter');
+  const playBtn = document.getElementById('playBtn');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const dotsWrap = document.getElementById('dots');
+
+  let current = 0;
+  let playing = true;
+  let startTime = 0;
+  let rafId = null;
+  let pausedElapsed = 0;
+
+  // build dots
+  scenes.forEach((_, i) => {
+    const b = document.createElement('button');
+    b.className = 'dot-nav';
+    b.addEventListener('click', () => goTo(i));
+    dotsWrap.appendChild(b);
+  });
+  const dots = Array.from(dotsWrap.children);
+
+  function duration(i) {
+    return parseInt(scenes[i].dataset.dur || '7000', 10);
+  }
+
+  function render() {
+    scenes.forEach((s, i) => s.classList.toggle('active', i === current));
+    dots.forEach((d, i) => d.classList.toggle('active', i === current));
+    counter.textContent = `${current + 1} / ${total}`;
+  }
+
+  function tick(now) {
+    if (!playing) return;
+    if (!startTime) startTime = now - pausedElapsed;
+    const elapsed = now - startTime;
+    const dur = duration(current);
+    bar.style.width = Math.min(100, (elapsed / dur) * 100) + '%';
+    if (elapsed >= dur) {
+      next(true);
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function restartTimer() {
+    cancelAnimationFrame(rafId);
+    startTime = 0;
+    pausedElapsed = 0;
+    bar.style.width = '0%';
+    if (playing) rafId = requestAnimationFrame(tick);
+  }
+
+  function goTo(i) {
+    current = (i + total) % total;
+    render();
+    restartTimer();
+  }
+
+  function next(auto) {
+    if (current === total - 1) {
+      if (auto) { // stop at end
+        playing = false;
+        playBtn.textContent = '⟳';
+        cancelAnimationFrame(rafId);
+        bar.style.width = '100%';
+        return;
+      }
+    }
+    goTo(current + 1);
+  }
+
+  function prev() { goTo(current - 1); }
+
+  playBtn.addEventListener('click', () => {
+    if (current === total - 1 && !playing && bar.style.width === '100%') {
+      // replay from start
+      playing = true;
+      playBtn.textContent = '⏸';
+      goTo(0);
+      return;
+    }
+    playing = !playing;
+    playBtn.textContent = playing ? '⏸' : '▶';
+    if (playing) {
+      startTime = 0;
+      rafId = requestAnimationFrame(tick);
+    } else {
+      // remember elapsed
+      pausedElapsed = (performance.now() - (startTime || performance.now()));
+      cancelAnimationFrame(rafId);
+    }
+  });
+
+  nextBtn.addEventListener('click', () => next(false));
+  prevBtn.addEventListener('click', prev);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') next(false);
+    else if (e.key === 'ArrowLeft') prev();
+    else if (e.key === ' ') { e.preventDefault(); playBtn.click(); }
+  });
+
+  render();
+  rafId = requestAnimationFrame(tick);
+</script>
+</body>
+</html>
